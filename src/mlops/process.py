@@ -2,8 +2,7 @@ import numpy as np
 import pandas as pd
 
 
-def data_cleaner(path: str)->None:
-
+def data_cleaner(path: str) -> None:
     """The function cleans the data: it removes duplicates and fills in missing values."""
 
     data = pd.read_csv(path)
@@ -15,11 +14,12 @@ def data_cleaner(path: str)->None:
     object_columns = [x for x in data_clean.columns if x not in numeric_columns]
 
     for n in numeric_columns:
-        data_clean[n] =  data_clean[n].fillna(data_clean[n].median())
+        data_clean[n] = data_clean[n].fillna(data_clean[n].median())
     for o in object_columns:
-        data_clean[o] =  data_clean[o].fillna('unknown')
+        data_clean[o] = data_clean[o].fillna("unknown")
 
-    data_clean.to_csv('output/result.csv')
+    data_clean.to_csv("output/result.csv")
 
-if __name__=='__main__':
-    data_cleaner('data/input.csv')
+
+if __name__ == "__main__":
+    data_cleaner("data/input.csv")
