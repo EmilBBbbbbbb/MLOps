@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 import torch
 import torch.nn as nn
@@ -5,7 +7,15 @@ from torch.utils.data import DataLoader, TensorDataset
 
 from mlops.dataloader import get_dummy_dataloader
 from mlops.metrics import accuracy
-from mlops.models import Neural_Numbers, train
+from mlops.models import (
+    Neural_Numbers,
+    evaluate,
+    load_model,
+    run_multiple_experiments,
+    save_model,
+    train,
+    train_and_evaluate,
+)
 
 
 @pytest.mark.smoke
@@ -135,3 +145,145 @@ def test_train_loss_decreases_e2e() -> None:
     assert final_loss < initial_loss, (
         f"Loss did not decrease: initial {initial_loss}, final {final_loss}"
     )
+
+
+@pytest.mark.smoke
+def test_evaluate_smoke() -> None:
+    """Smoke test: evaluate returns expected dict keys and valid metric values."""
+    loader = get_dummy_dataloader(batch_size=4, num_samples=8)
+    model = Neural_Numbers()
+    metrics = evaluate(model, loader)
+
+    assert "loss" in metrics
+    assert "accuracy" in metrics
+    assert isinstance(metrics["loss"], float)
+    assert 0.0 <= metrics["accuracy"] <= 1.0
+
+
+@pytest.mark.smoke
+def test_evaluate_empty_dataloader() -> None:
+    """Smoke test: evaluate on empty dataloader returns zero metrics without error."""
+    empty_dataset = TensorDataset(
+        torch.empty((0, 1, 28, 28)), torch.empty((0,), dtype=torch.long)
+    )
+    empty_loader = DataLoader(empty_dataset, batch_size=4)
+    model = Neural_Numbers()
+    metrics = evaluate(model, empty_loader)
+
+    assert metrics == {"loss": 0.0, "accuracy": 0.0}
+
+
+@pytest.mark.integration
+def test_train_with_val_loader() -> None:
+    """Integration test: train() executes evaluation if val_loader is provided."""
+    train_loader = get_dummy_dataloader(batch_size=4, num_samples=8)
+    val_loader = get_dummy_dataloader(batch_size=4, num_samples=4)
+    model = Neural_Numbers()
+
+    trained_model = train(train_loader, epochs=1, model=model, val_loader=val_loader)
+    assert trained_model is model
+
+
+@pytest.mark.e2e
+def test_train_and_evaluate_e2e() -> None:
+    """End-to-End test: train_and_evaluate returns trained model and evaluated metrics."""
+    train_loader = get_dummy_dataloader(batch_size=4, num_samples=16)
+    val_loader = get_dummy_dataloader(batch_size=4, num_samples=8)
+
+    model, metrics = train_and_evaluate(
+        train_loader=train_loader,
+        val_loader=val_loader,
+        epochs=1,
+    )
+
+    assert isinstance(model, Neural_Numbers)
+    assert "loss" in metrics and "accuracy" in metrics
+    assert not torch.isnan(torch.tensor(metrics["loss"]))
+    assert 0.0 <= metrics["accuracy"] <= 1.0
+
+
+@pytest.mark.unit
+def test_save_and_load_model(tmp_path: Path) -> None:
+    """Unit test: save_model writes weights to disk and load_model restores them accurately."""
+    model = Neural_Numbers()
+    save_path = tmp_path / "custom_model.pt"
+
+    saved_file = save_model(model, save_path)
+    assert saved_file.exists()
+
+    new_model = Neural_Numbers()
+    # Randomize new_model weights so they differ initially
+    for p in new_model.parameters():
+        nn.init.constant_(p, 99.0)
+
+    load_model(new_model, saved_file)
+
+    for p_orig, p_loaded in zip(
+        model.parameters(), new_model.parameters(), strict=True
+    ):
+        assert torch.equal(p_orig, p_loaded)
+
+
+@pytest.mark.integration
+def test_train_saves_best_model_to_folder(tmp_path: Path) -> None:
+    """Integration test: train() with save_dir saves the best checkpoint file."""
+    train_loader = get_dummy_dataloader(batch_size=4, num_samples=8)
+    val_loader = get_dummy_dataloader(batch_size=4, num_samples=4)
+    model = Neural_Numbers()
+
+    train(
+        train_loader,
+        epochs=1,
+        model=model,
+        val_loader=val_loader,
+        save_dir=str(tmp_path),
+    )
+
+    best_model_file = tmp_path / "best_model.pt"
+    assert best_model_file.exists()
+    assert best_model_file.stat().st_size > 0
+
+
+@pytest.mark.integration
+def test_train_with_mlflow(tmp_path: Path) -> None:
+    """Integration test: train() with use_mlflow logs params and metrics to MLflow."""
+    import mlflow
+
+    tracking_uri = f"sqlite:///{tmp_path / 'test_mlflow.db'}"
+    mlflow.set_tracking_uri(tracking_uri)
+    mlflow.set_experiment("test_experiment")
+
+    train_loader = get_dummy_dataloader(batch_size=4, num_samples=8)
+    val_loader = get_dummy_dataloader(batch_size=4, num_samples=4)
+    model = Neural_Numbers()
+
+    trained_model = train(
+        train_loader,
+        epochs=1,
+        model=model,
+        val_loader=val_loader,
+        save_dir=tmp_path,
+        use_mlflow=True,
+    )
+    assert isinstance(trained_model, Neural_Numbers)
+
+
+@pytest.mark.integration
+def test_run_multiple_experiments(tmp_path: Path) -> None:
+    """Integration test: run_multiple_experiments executes parameter sweeps."""
+    train_loader = get_dummy_dataloader(batch_size=4, num_samples=8)
+    val_loader = get_dummy_dataloader(batch_size=4, num_samples=4)
+    grid: list[dict[str, float | int]] = [
+        {"lr": 0.01, "momentum": 0.9, "epochs": 1},
+        {"lr": 0.001, "momentum": 0.8, "epochs": 1},
+    ]
+
+    results = run_multiple_experiments(
+        train_loader=train_loader,
+        val_loader=val_loader,
+        param_grid=grid,
+        save_dir=tmp_path,
+    )
+    assert len(results) == 2
+    assert "final_loss" in results[0]
+    assert "final_accuracy" in results[0]

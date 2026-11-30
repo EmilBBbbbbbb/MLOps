@@ -10,3 +10,12 @@ wheels/
 .venv
 /data
 output/
+models/
+*.pt
+*.pth
+
+# MLflow
+mlflow.db
+mlruns/
+.mlflow/
+
