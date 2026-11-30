@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 from hypothesis import given, settings
 
-from mlops.models import DenseBlock
+from mlops.models import ConvBlock, DenseBlock
 
 
 @pytest.mark.unit
@@ -72,3 +72,41 @@ def test_dense_block_properties(
     assert torch.all(out >= 0.0).item() is True
     assert not torch.isnan(out).any()
     assert not torch.isinf(out).any()
+
+
+@pytest.mark.unit
+def test_conv_block_initialization() -> None:
+    """Test that ConvBlock initializes with expected sub-layers."""
+    block = ConvBlock(in_channels=1, out_channels=16)
+    assert isinstance(block.conv, nn.Conv2d)
+    assert isinstance(block.relu, nn.ReLU)
+    assert isinstance(block.pool, nn.MaxPool2d)
+    assert block.conv.in_channels == 1
+    assert block.conv.out_channels == 16
+
+
+@pytest.mark.unit
+def test_conv_block_forward_shape() -> None:
+    """Test forward pass of ConvBlock produces tensor of correct pooled shape."""
+    block = ConvBlock(in_channels=1, out_channels=16, pool=True)
+    x = torch.randn(4, 1, 28, 28)
+    out = block(x)
+
+    assert isinstance(out, torch.Tensor)
+    assert out.shape == (4, 16, 14, 14)
+
+
+@pytest.mark.unit
+def test_conv_block_backward_gradients() -> None:
+    """Test that gradients flow backwards through ConvBlock parameters."""
+    block = ConvBlock(in_channels=3, out_channels=8)
+    x = torch.randn(2, 3, 16, 16)
+    out = block(x)
+    loss = out.sum()
+    loss.backward()
+
+    assert block.conv.weight.grad is not None
+    assert block.conv.bias is not None
+    assert block.conv.bias.grad is not None
+    assert not torch.isnan(block.conv.weight.grad).any()
+    assert not torch.isnan(block.conv.bias.grad).any()
