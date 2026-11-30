@@ -4,13 +4,15 @@ import torch
 import torch.nn as nn
 from hypothesis import given, settings
 
-from mlops.models import Neural_Numbers
+from mlops.models import ConvBlock, Neural_Numbers
 
 
 @pytest.mark.unit
 def test_neural_numbers_initialization() -> None:
-    """Test model structure and sub-modules."""
+    """Test model structure and sub-modules for CNN architecture."""
     model = Neural_Numbers()
+    assert isinstance(model.conv1, ConvBlock)
+    assert isinstance(model.conv2, ConvBlock)
     assert isinstance(model.flatten, nn.Flatten)
     assert hasattr(model, "block")
     assert isinstance(model.classifier, nn.Linear)
@@ -20,10 +22,15 @@ def test_neural_numbers_initialization() -> None:
 
 @pytest.mark.unit
 def test_neural_numbers_custom_dimensions() -> None:
-    """Test model initialization with custom layer dimensions."""
-    model = Neural_Numbers(input_dim=100, hidden_dim=64, num_classes=5)
+    """Test CNN initialization with custom channels, hidden dimensions, and classes."""
+    model = Neural_Numbers(
+        in_channels=3,
+        hidden_dim=64,
+        num_classes=5,
+        conv_channels=(8, 16),
+    )
     assert model.classifier.out_features == 5
-    x = torch.randn(4, 100)
+    x = torch.randn(4, 3, 28, 28)
     out = model(x)
     assert out.shape == (4, 5)
 

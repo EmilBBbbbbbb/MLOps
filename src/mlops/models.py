@@ -51,10 +51,35 @@ def setup_mlflow(
         logger.warning(f"Could not set MLflow experiment '{experiment_name}': {exc}")
 
 
+class ConvBlock(nn.Module):
+    """A convolutional block with Conv2d, ReLU, and optional MaxPool2d."""
+
+    def __init__(
+        self,
+        in_channels: int,
+        out_channels: int,
+        kernel_size: int = 3,
+        padding: int = 1,
+        pool: bool = True,
+    ) -> None:
+        super().__init__()
+        self.conv = nn.Conv2d(
+            in_channels, out_channels, kernel_size=kernel_size, padding=padding
+        )
+        self.relu = nn.ReLU()
+        self.pool = nn.MaxPool2d(kernel_size=2, stride=2) if pool else nn.Identity()
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = self.conv(x)
+        x = self.relu(x)
+        x = self.pool(x)
+        return cast(torch.Tensor, x)
+
+
 class DenseBlock(nn.Module):
     """A dense neural network block consisting of a Linear layer followed by ReLU."""
 
-    def __init__(self, in_features: int = 28 * 28, out_features: int = 128) -> None:
+    def __init__(self, in_features: int = 32 * 7 * 7, out_features: int = 128) -> None:
         super().__init__()
         self.linear = nn.Linear(in_features, out_features)
         self.relu = nn.ReLU()
@@ -64,25 +89,34 @@ class DenseBlock(nn.Module):
 
 
 class Neural_Numbers(nn.Module):
-    """Feed-forward neural network for digit classification."""
+    """Convolutional neural network (CNN) for digit classification."""
 
     def __init__(
         self,
-        input_dim: int = 28 * 28,
+        in_channels: int = 1,
         hidden_dim: int = 128,
         num_classes: int = 10,
+        conv_channels: tuple[int, int] = (16, 32),
+        input_dim: int | None = None,
     ) -> None:
         super().__init__()
+        c1, c2 = conv_channels
+        self.conv1 = ConvBlock(in_channels, c1)
+        self.conv2 = ConvBlock(c1, c2)
         self.flatten = nn.Flatten()
-        self.block = DenseBlock(input_dim, hidden_dim)
+        self.block = DenseBlock(in_features=c2 * 7 * 7, out_features=hidden_dim)
         self.classifier = nn.Linear(hidden_dim, num_classes)
         self.model = nn.Sequential(
+            self.conv1,
+            self.conv2,
             self.flatten,
             self.block,
             self.classifier,
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if x.ndim == 2:
+            x = x.view(x.size(0), 1, 28, 28)
         return cast(torch.Tensor, self.model(x))
 
 
