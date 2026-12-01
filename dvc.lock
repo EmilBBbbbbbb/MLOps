@@ -25,17 +25,14 @@ stages:
       hash: md5
       md5: ecc3e6f9e8d262b4ac6f172408abb1f5
       size: 3305
-      isexec: true
     - path: src/mlops/metrics.py
       hash: md5
       md5: f55bcd5291f9581900f964f8111ae068
       size: 1324
-      isexec: true
     - path: src/mlops/models.py
       hash: md5
       md5: 4f919e09d92314c359d2cba3d8032c91
       size: 16643
-      isexec: true
     - path: src/mlops/train.py
       hash: md5
       md5: b59fcf63beb60459d9912d5f10c4ede7
@@ -79,12 +76,10 @@ stages:
       hash: md5
       md5: ecc3e6f9e8d262b4ac6f172408abb1f5
       size: 3305
-      isexec: true
     - path: src/mlops/models.py
       hash: md5
       md5: 4f919e09d92314c359d2cba3d8032c91
       size: 16643
-      isexec: true
     - path: src/mlops/profiler.py
       hash: md5
       md5: 18a97dc731cf031c7d081dd43cf801a0
@@ -128,9 +123,9 @@ stages:
     outs:
     - path: output/profiler/perfetto_trace.json
       hash: md5
-      md5: 45ff7a80fd17e4f236af70fbe7206c0a
-      size: 5952423
+      md5: 8a54d5bd70e72ffc6a4b18256aca2b4c
+      size: 5952869
     - path: output/profiler/summary.txt
       hash: md5
-      md5: f8489ccb300231758d6cbd7a4cb519d2
+      md5: c945937ae3f9c50b4845ea63dae8dbb3
       size: 4111

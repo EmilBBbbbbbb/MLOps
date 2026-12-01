@@ -22,8 +22,7 @@ stages:
     outs:
       - models/best_model.pt
     metrics:
-      - output/metrics.json:
-          cache: false
+      - output/metrics.json
 
   profile:
     cmd: python -m mlops.profiler
