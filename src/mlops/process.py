@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -18,7 +20,9 @@ def data_cleaner(path: str) -> None:
     for o in object_columns:
         data_clean[o] = data_clean[o].fillna("unknown")
 
-    data_clean.to_csv("output/result.csv")
+    output_path = Path("output/result.csv")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    data_clean.to_csv(output_path)
 
 
 if __name__ == "__main__":

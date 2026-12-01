@@ -1,0 +1,32 @@
+data:
+  root: data
+  train_subset_size: 6000
+  val_subset_size: 1000
+  batch_size: 64
+  val_batch_size: 128
+
+model:
+  in_channels: 1
+  conv1_channels: 16
+  conv2_channels: 32
+  hidden_dim: 128
+  num_classes: 10
+
+train:
+  epochs: 2
+  lr: 0.05
+  momentum: 0.9
+  save_dir: models
+  metrics_path: output/metrics.json
+
+mlflow:
+  experiment_name: mnist-dvc
+
+profiler:
+  trace_path: output/profiler/perfetto_trace.json
+  summary_path: output/profiler/summary.txt
+  batch_size: 32
+  wait: 1
+  warmup: 1
+  active: 3
+  repeat: 1

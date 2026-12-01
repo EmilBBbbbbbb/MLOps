@@ -1,18 +1,131 @@
 schema: '2.0'
 stages:
   process_data:
-    cmd: uv run .\src\mlops\process.py
+    cmd: python -m mlops.process
     deps:
-    - path: .\data\input.csv
+    - path: data/input.csv
       hash: md5
       md5: 2309cc5f04782ed9bb6016d9f4e381cf
       size: 61194
-    - path: .\src\mlops\process.py
+      isexec: true
+    - path: src/mlops/process.py
       hash: md5
-      md5: 18213944673f9338e7667b5b7e54de44
-      size: 749
+      md5: de9885eefd368db44ee2ae9e461af6e0
+      size: 875
+      isexec: true
     outs:
-    - path: .\output\result.csv
+    - path: output/result.csv
       hash: md5
-      md5: 9b8ce648c09ee69acdb94f2d8a74a2fe
-      size: 71880
+      md5: ec0261a4b48ccd4a3b1e027bc35e8336
+      size: 70988
+  train:
+    cmd: python -m mlops.train
+    deps:
+    - path: src/mlops/dataloader.py
+      hash: md5
+      md5: ecc3e6f9e8d262b4ac6f172408abb1f5
+      size: 3305
+    - path: src/mlops/metrics.py
+      hash: md5
+      md5: f55bcd5291f9581900f964f8111ae068
+      size: 1324
+    - path: src/mlops/models.py
+      hash: md5
+      md5: 4f919e09d92314c359d2cba3d8032c91
+      size: 16643
+    - path: src/mlops/train.py
+      hash: md5
+      md5: b59fcf63beb60459d9912d5f10c4ede7
+      size: 5450
+      isexec: true
+    params:
+      params.yaml:
+        data:
+          root: data
+          train_subset_size: 6000
+          val_subset_size: 1000
+          batch_size: 64
+          val_batch_size: 128
+        mlflow:
+          experiment_name: mnist-dvc
+        model:
+          in_channels: 1
+          conv1_channels: 16
+          conv2_channels: 32
+          hidden_dim: 128
+          num_classes: 10
+        train:
+          epochs: 2
+          lr: 0.05
+          momentum: 0.9
+          save_dir: models
+          metrics_path: output/metrics.json
+    outs:
+    - path: models/best_model.pt
+      hash: md5
+      md5: 2c439ffd9dcb6fa45aa22676b81ecff0
+      size: 832439
+    - path: output/metrics.json
+      hash: md5
+      md5: fc84cde4a34e8288497f873cdbb523a9
+      size: 80
+  profile:
+    cmd: python -m mlops.profiler
+    deps:
+    - path: src/mlops/dataloader.py
+      hash: md5
+      md5: ecc3e6f9e8d262b4ac6f172408abb1f5
+      size: 3305
+    - path: src/mlops/models.py
+      hash: md5
+      md5: 4f919e09d92314c359d2cba3d8032c91
+      size: 16643
+    - path: src/mlops/profiler.py
+      hash: md5
+      md5: 18a97dc731cf031c7d081dd43cf801a0
+      size: 4487
+      isexec: true
+    - path: src/mlops/train.py
+      hash: md5
+      md5: b59fcf63beb60459d9912d5f10c4ede7
+      size: 5450
+      isexec: true
+    params:
+      params.yaml:
+        data:
+          root: data
+          train_subset_size: 6000
+          val_subset_size: 1000
+          batch_size: 64
+          val_batch_size: 128
+        mlflow:
+          experiment_name: mnist-dvc
+        model:
+          in_channels: 1
+          conv1_channels: 16
+          conv2_channels: 32
+          hidden_dim: 128
+          num_classes: 10
+        profiler:
+          trace_path: output/profiler/perfetto_trace.json
+          summary_path: output/profiler/summary.txt
+          batch_size: 32
+          wait: 1
+          warmup: 1
+          active: 3
+          repeat: 1
+        train:
+          epochs: 2
+          lr: 0.05
+          momentum: 0.9
+          save_dir: models
+          metrics_path: output/metrics.json
+    outs:
+    - path: output/profiler/perfetto_trace.json
+      hash: md5
+      md5: 8a54d5bd70e72ffc6a4b18256aca2b4c
+      size: 5952869
+    - path: output/profiler/summary.txt
+      hash: md5
+      md5: c945937ae3f9c50b4845ea63dae8dbb3
+      size: 4111

@@ -9,7 +9,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from loguru import logger
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 from tqdm import tqdm
 
 from mlops.metrics import accuracy
@@ -395,10 +395,10 @@ def run_multiple_experiments(
     """
     if param_grid is None:
         param_grid = [
-            {"lr": 0.01, "momentum": 0.9, "epochs": 2},
-            {"lr": 0.005, "momentum": 0.95, "epochs": 2},
-            {"lr": 0.001, "momentum": 0.9, "epochs": 3},
-            {"lr": 0.0005, "momentum": 0.85, "epochs": 2},
+            {"lr": 0.05, "momentum": 0.9, "epochs": 2},
+            {"lr": 0.02, "momentum": 0.9, "epochs": 2},
+            {"lr": 0.05, "momentum": 0.95, "epochs": 3},
+            {"lr": 0.01, "momentum": 0.85, "epochs": 2},
         ]
 
     results: list[dict[str, float | int]] = []
@@ -407,7 +407,7 @@ def run_multiple_experiments(
         momentum = float(params.get("momentum", 0.9))
         epochs = int(params.get("epochs", 2))
 
-        run_name = f"run_{idx}_lr={lr}_mom={momentum}_ep={epochs}"
+        run_name = f"cnn_run_{idx}_lr={lr}_mom={momentum}_ep={epochs}"
         logger.info(f"=== Starting Run {idx}/{len(param_grid)}: {run_name} ===")
 
         with mlflow.start_run(run_name=run_name):
@@ -438,13 +438,20 @@ def run_multiple_experiments(
 
 
 if __name__ == "__main__":
-    from mlops.dataloader import get_dataloader, get_dummy_dataloader
+    from mlops.dataloader import get_dataset, get_dummy_dataloader
 
     setup_mlflow()
     logger.info("Starting multiple training runs with MLflow logging...")
     try:
-        train_loader = get_dataloader(root="data", train=True, download=False)
-        val_loader = get_dataloader(root="data", train=False, download=False)
+        ds_train = get_dataset(root="data", train=True, download=False)
+        ds_val = get_dataset(root="data", train=False, download=False)
+        train_sub = Subset(ds_train, range(min(6000, len(ds_train))))
+        val_sub = Subset(ds_val, range(min(1000, len(ds_val))))
+        train_loader = DataLoader(train_sub, batch_size=64, shuffle=True)
+        val_loader = DataLoader(val_sub, batch_size=128)
+        logger.info(
+            f"Loaded real MNIST dataset: {len(train_sub)} train samples, {len(val_sub)} val samples."
+        )
     except Exception:
         logger.info(
             "Local MNIST dataset not found. Using synthetic dummy data for the runs."
