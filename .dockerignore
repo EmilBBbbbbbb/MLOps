@@ -1,0 +1,16 @@
+.venv
+.git
+.dvc/cache
+.dvc/tmp
+data
+output
+models
+mlruns
+mlflow.db
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.hypothesis
+__pycache__
+*.pyc
+docs

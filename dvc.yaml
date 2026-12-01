@@ -1,8 +1,45 @@
 stages:
   process_data:
-    cmd: uv run .\src\mlops\process.py
+    cmd: python -m mlops.process
     deps:
-    - .\data\input.csv
-    - .\src\mlops\process.py
+      - data/input.csv
+      - src/mlops/process.py
     outs:
-    - .\output\result.csv
+      - output/result.csv
+
+  train:
+    cmd: python -m mlops.train
+    deps:
+      - src/mlops/train.py
+      - src/mlops/models.py
+      - src/mlops/dataloader.py
+      - src/mlops/metrics.py
+    params:
+      - data
+      - model
+      - train
+      - mlflow
+    outs:
+      - models/best_model.pt
+    metrics:
+      - output/metrics.json:
+          cache: false
+
+  profile:
+    cmd: python -m mlops.profiler
+    deps:
+      - src/mlops/profiler.py
+      - src/mlops/models.py
+      - src/mlops/dataloader.py
+      - src/mlops/train.py
+    params:
+      - data
+      - model
+      - train
+      - profiler
+      - mlflow
+    outs:
+      - output/profiler/perfetto_trace.json:
+          cache: false
+      - output/profiler/summary.txt:
+          cache: false

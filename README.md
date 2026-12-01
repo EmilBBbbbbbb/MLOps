@@ -18,3 +18,26 @@
   Интегрировал трекинг экспериментов в MLflow: логирование параметров, метрик обучения и валидации по эпохам, сохранение артефактов моделей. Запустил серию сравнительных прогонов.
 
   ![MLflow UI](docs/images/mlflow.png)
+
+* [x] **Объединение DVC + MLflow в Docker и эксперименты через DVC**  
+  Настроил совместный запуск MLflow-сервера и DVC-пайплайна в контейнерах через `Dockerfile` и `docker-compose.yaml`. Параметры модели, данных и обучения вынесены в `params.yaml` и подключены к `dvc.yaml` (`process_data`, `train`, `profile`), метрики сохраняются в `output/metrics.json` и логируются в MLflow. Проведены сравнительные эксперименты через `dvc exp run`.
+
+* [x] **Профилирование PyTorch и трассировка для Perfetto**  
+  Реализовал профилирование шагов обучения на базе `torch.profiler` (`src/mlops/profiler.py`) с разметкой этапов (`data_prep`, `forward`, `loss`, `backward`, `optimizer_step`) и экспортом Chrome Trace в `output/profiler/perfetto_trace.json` (открывается в [ui.perfetto.dev](https://ui.perfetto.dev)) и в артефакты MLflow.
+
+  <!-- Поместите скриншот из https://ui.perfetto.dev в docs/images/perfetto.png -->
+  ![Perfetto UI](docs/images/perfetto.png)
+
+## Запуск в Docker
+
+```bash
+# Сборка и запуск MLflow UI (http://localhost:5000) + воспроизведение DVC-пайплайна
+docker compose up --build
+
+# Запуск DVC-экспериментов с изменением параметров модели и обучения
+docker compose up -d mlflow
+docker compose run --rm dvc dvc exp run -S train.lr=0.01 -S model.hidden_dim=64
+docker compose run --rm dvc dvc exp show
+```
+
+Чтобы посмотреть профиль обучения, откройте [ui.perfetto.dev](https://ui.perfetto.dev) и загрузите файл `output/profiler/perfetto_trace.json`.

@@ -1,0 +1,41 @@
+services:
+  mlflow:
+    build: .
+    container_name: mlops-mlflow
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:///mlflow_data/mlflow.db
+      --artifacts-destination /app/mlruns
+      --allowed-hosts "*"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlruns:/app/mlruns
+      - mlflow_db:/app/mlflow_data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:5000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  dvc:
+    build: .
+    container_name: mlops-dvc
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
+      - GIT_AUTHOR_NAME=mlops-docker
+      - GIT_AUTHOR_EMAIL=mlops@example.com
+      - GIT_COMMITTER_NAME=mlops-docker
+      - GIT_COMMITTER_EMAIL=mlops@example.com
+    volumes:
+      - .:/app
+    command: dvc repro
+
+volumes:
+  mlflow_db:
