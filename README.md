@@ -23,10 +23,17 @@
   Настроил совместный запуск MLflow-сервера и DVC-пайплайна в контейнерах через `Dockerfile` и `docker-compose.yaml`. Параметры модели, данных и обучения вынесены в `params.yaml` и подключены к `dvc.yaml` (`process_data`, `train`, `profile`), метрики сохраняются в `output/metrics.json` и логируются в MLflow. Проведены сравнительные эксперименты через `dvc exp run`.
 
 * [x] **Профилирование PyTorch и трассировка для Perfetto**  
-  Реализовал профилирование шагов обучения на базе `torch.profiler` (`src/mlops/profiler.py`) с разметкой этапов (`data_prep`, `forward`, `loss`, `backward`, `optimizer_step`) и экспортом Chrome Trace в `output/profiler/perfetto_trace.json` (открывается в [ui.perfetto.dev](https://ui.perfetto.dev)) и в артефакты MLflow.
+  Реализовал профилирование шагов обучения на базе `torch.profiler` (`src/mlops/profiler.py`) с разметкой этапов (`data_prep`, `forward`, `loss`, `backward`, `optimizer_step`) и экспортом Chrome Trace в `output/profiler/perfetto_trace.json` (открывается в [ui.perfetto.dev](https://ui.perfetto.dev)) и таблицы сводки в `output/profiler/summary.txt`.
 
   <!-- Поместите скриншот из https://ui.perfetto.dev в docs/images/perfetto.png -->
   ![Perfetto UI](docs/images/perfetto.png)
+
+* [x] **Работа 7: MLflow Model Registry и экспорт в ONNX**  
+  Добавил регистрацию моделей в MLflow Model Registry (`mnist-cnn` в `src/mlops/train.py` и `params.yaml`), экспорт модели в `models/model.onnx` (`src/mlops/model2onnx.py`) и загрузку с проверкой инференса через `onnxruntime` (`src/mlops/predict.py`).
+
+  ![MLflow Model Registry](docs/images/registry.png)
+
+  ![ONNX в Netron](docs/images/onnx_in_netron.png)
 
 ## Запуск в Docker
 

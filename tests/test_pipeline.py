@@ -51,8 +51,12 @@ def test_run_training_pipeline_with_temp_params(
             "save_dir": str(models_dir),
             "metrics_path": str(metrics_file),
         },
-        "mlflow": {"experiment_name": "test-dvc-pipeline"},
+        "mlflow": {
+            "experiment_name": "test-dvc-pipeline",
+            "registered_model_name": "test-mnist-cnn",
+        },
     }
+    monkeypatch.chdir(tmp_path)
     params_file.write_text(yaml.safe_dump(params), encoding="utf-8")
 
     result = run_training_pipeline(params_file)
@@ -62,6 +66,11 @@ def test_run_training_pipeline_with_temp_params(
     saved_metrics = json.loads(metrics_file.read_text(encoding="utf-8"))
     assert saved_metrics == result
     assert (models_dir / "best_model.pt").exists()
+
+    from mlflow.tracking import MlflowClient
+
+    versions = MlflowClient().search_model_versions("name='test-mnist-cnn'")
+    assert len(versions) == 1
 
 
 @pytest.mark.integration
@@ -96,7 +105,7 @@ def test_run_profiler_exports_perfetto_trace(tmp_path: Path) -> None:
     }
     params_file.write_text(yaml.safe_dump(params), encoding="utf-8")
 
-    exported = run_profiler(params_path=params_file, log_to_mlflow=False)
+    exported = run_profiler(params_path=params_file)
     assert exported == trace_file
     assert trace_file.exists()
     assert summary_file.exists()

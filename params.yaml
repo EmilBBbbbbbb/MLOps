@@ -9,18 +9,19 @@ model:
   in_channels: 1
   conv1_channels: 16
   conv2_channels: 32
-  hidden_dim: 128
+  hidden_dim: 64
   num_classes: 10
 
 train:
   epochs: 2
-  lr: 0.05
+  lr: 0.01
   momentum: 0.9
   save_dir: models
   metrics_path: output/metrics.json
 
 mlflow:
   experiment_name: mnist-dvc
+  registered_model_name: mnist-cnn
 
 profiler:
   trace_path: output/profiler/perfetto_trace.json

@@ -1,19 +1,16 @@
 from pathlib import Path
 
-import mlflow
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from loguru import logger
 from torch.profiler import ProfilerActivity, profile, record_function, schedule
 
-from mlops.models import setup_mlflow
 from mlops.train import build_dataloaders, build_model_from_params, load_params
 
 
 def run_profiler(
     params_path: str | Path = "params.yaml",
-    log_to_mlflow: bool = True,
 ) -> Path:
     """Profile model training steps with torch.profiler and export a Perfetto-compatible Chrome trace.
 
@@ -24,7 +21,6 @@ def run_profiler(
     model_cfg = dict(params.get("model", {}))
     train_cfg = dict(params.get("train", {}))
     profiler_cfg = dict(params.get("profiler", {}))
-    mlflow_cfg = dict(params.get("mlflow", {}))
 
     if "batch_size" in profiler_cfg:
         data_cfg["batch_size"] = int(profiler_cfg["batch_size"])
@@ -102,25 +98,6 @@ def run_profiler(
 
     logger.info(f"Perfetto trace exported to {trace_path}")
     logger.info(f"Profiler summary saved to {summary_path}")
-
-    if log_to_mlflow:
-        experiment_name = str(mlflow_cfg.get("experiment_name", "mnist-dvc"))
-        setup_mlflow(experiment_name=experiment_name)
-        with mlflow.start_run(run_name="pytorch-profiler"):
-            mlflow.set_tag("pipeline", "dvc")
-            mlflow.set_tag("stage", "profile")
-            mlflow.log_params(
-                {
-                    "profiler.wait": wait,
-                    "profiler.warmup": warmup,
-                    "profiler.active": active,
-                    "profiler.repeat": repeat,
-                    "profiler.total_steps": total_steps,
-                    "profiler.batch_size": data_cfg.get("batch_size", 32),
-                }
-            )
-            mlflow.log_artifact(str(trace_path), artifact_path="profiler")
-            mlflow.log_artifact(str(summary_path), artifact_path="profiler")
 
     return trace_path
 

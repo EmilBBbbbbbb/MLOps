@@ -4,12 +4,15 @@ from pathlib import Path
 from typing import Any
 
 import mlflow
+import numpy as np
+import torch
 import yaml
 from loguru import logger
+from mlflow.models import infer_signature
 from torch.utils.data import DataLoader, Subset
 
 from mlops.dataloader import get_dataset, get_dummy_dataloader
-from mlops.models import Neural_Numbers, setup_mlflow, train_and_evaluate
+from mlops.models import Neural_Numbers, load_model, setup_mlflow, train_and_evaluate
 
 
 def load_params(params_path: str | Path = "params.yaml") -> dict[str, Any]:
@@ -116,7 +119,7 @@ def run_training_pipeline(params_path: str | Path = "params.yaml") -> dict[str, 
         if Path(params_path).exists():
             mlflow.log_artifact(str(params_path))
 
-        _, metrics = train_and_evaluate(
+        trained_model, metrics = train_and_evaluate(
             train_loader=train_loader,
             val_loader=val_loader,
             epochs=epochs,
@@ -126,7 +129,30 @@ def run_training_pipeline(params_path: str | Path = "params.yaml") -> dict[str, 
             save_dir=save_dir,
             use_mlflow=True,
         )
+        best_weights = save_dir / "best_model.pt"
+        if best_weights.exists():
+            load_model(trained_model, best_weights)
 
+        registered_name = mlflow_cfg.get("registered_model_name")
+        if registered_name:
+            in_channels = int(model_cfg.get("in_channels", 1))
+            sample_input = np.zeros((1, in_channels, 28, 28), dtype=np.float32)
+            trained_model.eval()
+            with torch.no_grad():
+                sample_output = trained_model(torch.from_numpy(sample_input)).numpy()
+
+            torch_ver = torch.__version__.split("+")[0]
+            mlflow.pytorch.log_model(
+                trained_model,
+                name="model",
+                registered_model_name=str(registered_name),
+                signature=infer_signature(sample_input, sample_output),
+                input_example=sample_input,
+                pip_requirements=[
+                    f"mlflow=={mlflow.__version__}",
+                    f"torch=={torch_ver}",
+                ],
+            )
         metrics_payload: dict[str, float] = {
             "final_loss": float(metrics["loss"]),
             "final_accuracy": float(metrics["accuracy"]),

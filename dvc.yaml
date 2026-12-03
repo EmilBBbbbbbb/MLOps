@@ -36,7 +36,6 @@ stages:
       - model
       - train
       - profiler
-      - mlflow
     outs:
       - output/profiler/perfetto_trace.json:
           cache: false

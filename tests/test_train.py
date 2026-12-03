@@ -185,7 +185,7 @@ def test_train_with_val_loader() -> None:
 
 
 @pytest.mark.e2e
-def test_train_and_evaluate_e2e() -> None:
+def test_train_and_evaluate_e2e(tmp_path: Path) -> None:
     """End-to-End test: train_and_evaluate returns trained model and evaluated metrics."""
     train_loader = get_dummy_dataloader(batch_size=4, num_samples=16)
     val_loader = get_dummy_dataloader(batch_size=4, num_samples=8)
@@ -194,6 +194,7 @@ def test_train_and_evaluate_e2e() -> None:
         train_loader=train_loader,
         val_loader=val_loader,
         epochs=1,
+        save_dir=tmp_path,
     )
 
     assert isinstance(model, Neural_Numbers)
