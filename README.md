@@ -23,7 +23,7 @@
   Настроил совместный запуск MLflow-сервера и DVC-пайплайна в контейнерах через `Dockerfile` и `docker-compose.yaml`. Параметры модели, данных и обучения вынесены в `params.yaml` и подключены к `dvc.yaml` (`process_data`, `train`, `profile`), метрики сохраняются в `output/metrics.json` и логируются в MLflow. Проведены сравнительные эксперименты через `dvc exp run`.
 
 * [x] **Профилирование PyTorch и трассировка для Perfetto**  
-  Реализовал профилирование шагов обучения на базе `torch.profiler` (`src/mlops/profiler.py`) с разметкой этапов (`data_prep`, `forward`, `loss`, `backward`, `optimizer_step`) и экспортом Chrome Trace в `output/profiler/perfetto_trace.json` (открывается в [ui.perfetto.dev](https://ui.perfetto.dev)) и в артефакты MLflow.
+  Реализовал профилирование шагов обучения на базе `torch.profiler` (`src/mlops/profiler.py`) с разметкой этапов (`data_prep`, `forward`, `loss`, `backward`, `optimizer_step`) и экспортом Chrome Trace в `output/profiler/perfetto_trace.json` (открывается в [ui.perfetto.dev](https://ui.perfetto.dev)) и таблицы сводки в `output/profiler/summary.txt`.
 
   <!-- Поместите скриншот из https://ui.perfetto.dev в docs/images/perfetto.png -->
   ![Perfetto UI](docs/images/perfetto.png)

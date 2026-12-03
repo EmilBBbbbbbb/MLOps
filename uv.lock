@@ -1960,6 +1960,7 @@ dependencies = [
     { name = "dvc" },
     { name = "loguru" },
     { name = "mlflow" },
+    { name = "netron" },
     { name = "numpy" },
     { name = "pandas" },
     { name = "pyyaml" },
@@ -1981,6 +1982,7 @@ requires-dist = [
     { name = "dvc", specifier = ">=3.67.1" },
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "mlflow", specifier = ">=3.18.0" },
+    { name = "netron", specifier = ">=9.3.8" },
     { name = "numpy", specifier = ">=2.5.4" },
     { name = "pandas", specifier = ">=3.1.0" },
     { name = "pyyaml", specifier = ">=6.0.3" },
@@ -2159,6 +2161,14 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/c4/20/e2cce41bfa17909205b39c8a4aa3ec730d87f1c4e77453efd3f5aaf50b81/narwhals-2.29.0.tar.gz", hash = "sha256:eb19c877d9a705300bcc9414499a07b32a52db703369414e57e474ca5fc63c42", size = 773295, upload-time = "2026-11-17T15:30:43.03Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/9e/2b/20b4b463c3795dc390db8fa6ec2b5c3e0aea90a760f813305da4c33dd814/narwhals-2.29.0-py3-none-any.whl", hash = "sha256:1c69b3dc30240f6e848c5a673cafc86affa44184ecce721e25b7194663ad10dc", size = 501718, upload-time = "2026-11-17T15:30:41.263Z" },
+]
+
+[[package]]
+name = "netron"
+version = "9.3.8"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/26/65/f6b33d66e1693803140aaa57e7067692b40d0a945a2c4d79c17c0e703b18/netron-9.3.8-py3-none-any.whl", hash = "sha256:e180b89ea3d43d0df7410a0530a1222e578dbf21389e75f92b4b47f822f7985e", size = 3758148, upload-time = "2026-11-27T19:47:19.011Z" },
 ]
 
 [[package]]
