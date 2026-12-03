@@ -28,6 +28,13 @@
   <!-- Поместите скриншот из https://ui.perfetto.dev в docs/images/perfetto.png -->
   ![Perfetto UI](docs/images/perfetto.png)
 
+* [x] **Работа 7: MLflow Model Registry и экспорт в ONNX**  
+  Добавил регистрацию моделей в MLflow Model Registry (`mnist-cnn` в `src/mlops/train.py` и `params.yaml`), экспорт модели в `models/model.onnx` (`src/mlops/model2onnx.py`) и загрузку с проверкой инференса через `onnxruntime` (`src/mlops/predict.py`).
+
+  ![MLflow Model Registry](docs/images/registry.png)
+
+  ![ONNX в Netron](docs/images/onnx_in_netron.png)
+
 ## Запуск в Docker
 
 ```bash
