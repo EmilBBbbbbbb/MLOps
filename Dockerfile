@@ -1,32 +1,47 @@
-FROM python:3.14-slim
+# syntax=docker/dockerfile:1
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+FROM python:3.14-slim AS builder
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
+COPY --from=ghcr.io/astral-sh/uv:0.12.22 /uv /uvx /bin/
 
-ENV VIRTUAL_ENV=/opt/venv \
+ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    PATH="/opt/venv/bin:$PATH" \
-    PYTHONUNBUFFERED=1 \
-    MLFLOW_DISABLE_AGENT_HINT=1
+    UV_NO_DEV=1 \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_PYTHON_DOWNLOADS=never
 
 WORKDIR /app
 
-RUN uv venv /opt/venv && \
-    uv pip install --python /opt/venv/bin/python \
-        --index-url https://download.pytorch.org/whl/cpu \
-        "torch>=2.15.0" "torchvision>=0.29.2" && \
-    uv pip install --python /opt/venv/bin/python \
-        "dvc>=3.67.1" "loguru>=0.7.3" "mlflow>=3.18.0" \
-        "numpy>=2.5.4" "pandas>=3.1.0" "pyyaml>=6.0" "tqdm>=4.70.1" \
-        "onnx>=1.23.2" "onnxruntime>=1.32.0" "onnxscript>=0.7.2"
+# Install third-party dependencies first to maximize Docker layer caching
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --locked --no-install-project
 
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 
-RUN uv pip install --python /opt/venv/bin/python --no-deps -e .
+# Install the local project in editable mode without touching the lockfile
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked
 
-RUN git config --global --add safe.directory /app
+
+FROM python:3.14-slim AS runtime
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    git \
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory /app
+
+ENV VIRTUAL_ENV=/opt/venv \
+    PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    MLFLOW_DISABLE_AGENT_HINT=1
+
+WORKDIR /app
+
+COPY --from=builder /opt/venv /opt/venv
+COPY pyproject.toml README.md ./
+COPY src ./src

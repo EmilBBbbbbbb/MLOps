@@ -30,6 +30,19 @@ mlops = "mlops:main"
 requires = ["uv_build>=0.12.22,<0.13.0"]
 build-backend = "uv_build"
 
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", marker = "sys_platform == 'linux'" },
+]
+torchvision = [
+    { index = "pytorch-cpu", marker = "sys_platform == 'linux'" },
+]
+
 [dependency-groups]
 dev = [
     "hypothesis[numpy]>=6.170.14",

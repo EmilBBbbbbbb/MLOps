@@ -35,6 +35,9 @@
 
   ![ONNX в Netron](docs/images/onnx_in_netron.png)
 
+* [x] **Работа 8: Обновление Dockerfile под актуальные стандарты**  
+  Перевёл `Dockerfile` на multi-stage сборку (`builder` + `runtime`) с зафиксированной версией `uv:0.12.22`, BuildKit cache/bind mounts и воспроизводимой установкой зависимостей через `uv sync --locked` в `/opt/venv` (`UV_COMPILE_BYTECODE=1`, `UV_NO_DEV=1`). Настроил в `pyproject.toml` и `uv.lock` CPU-индекс PyTorch для Linux, чтобы исключить установку лишних CUDA-пакетов в образ.
+
 ## Запуск в Docker
 
 ```bash
