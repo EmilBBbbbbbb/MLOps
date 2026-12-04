@@ -41,11 +41,17 @@
 * [x] **Работа 9: Работа с Docker Compose**  
   Настроил оркестрацию сервисов `mlflow` и `dvc` в `docker-compose.yaml`: ожидание готовности MLflow-сервера через `healthcheck` (`service_healthy`), проброс портов и томов (`./mlruns`, `mlflow_db`, `.:/app`), передачу `MLFLOW_TRACKING_URI`, а также сохранение логов `dvc repro` в `output/logs/dvc.log` с использованием `bash -o pipefail` и `tee`.
 
+* [x] **Работа 10: Сохранение модели в volume и FastAPI serve**  
+  Добавил этап `export_onnx` в `dvc.yaml` и именованный volume `models_data` в `docker-compose.yaml` (`models_data:/app/models`) для сохранения `best_model.pt` и `model.onnx`. Реализовал лёгкий сервис инференса на FastAPI и `onnxruntime` (`src/mlops/serve.py`, `Dockerfile.serve`, группа зависимостей `serve` в `pyproject.toml`) с эндпоинтами `/health`, `/predict` и `/predict/image`, подключённый к `models_data:/app/models:ro`.
+
 ## Запуск в Docker
 
 ```bash
-# Сборка и запуск MLflow UI (http://localhost:5000) + воспроизведение DVC-пайплайна
+# Сборка и запуск MLflow UI (http://localhost:5000) + воспроизведение DVC-пайплайна и FastAPI serve (http://localhost:8000)
 docker compose up --build
+
+# Запуск только сервиса инференса (Swagger UI: http://localhost:8000/docs)
+docker compose up -d --build serve
 
 # Запуск DVC-экспериментов с изменением параметров модели и обучения
 docker compose up -d mlflow

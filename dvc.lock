@@ -125,3 +125,37 @@ stages:
       hash: md5
       md5: e69f968cdf96239d4ce5555fde3ef2cd
       size: 4111
+  export_onnx:
+    cmd: python -m mlops.model2onnx
+    deps:
+    - path: models/best_model.pt
+      hash: md5
+      md5: 8d36d76336f01e674c25387b24db6dd0
+      size: 428215
+    - path: src/mlops/model2onnx.py
+      hash: md5
+      md5: 51005443b1018b1876a10063beb7d0c9
+      size: 4854
+      isexec: true
+    - path: src/mlops/models.py
+      hash: md5
+      md5: 4f919e09d92314c359d2cba3d8032c91
+      size: 16643
+    - path: src/mlops/train.py
+      hash: md5
+      md5: 4c750f435c01366fb0b9a98c2341db8a
+      size: 6570
+    params:
+      params.yaml:
+        model:
+          in_channels: 1
+          conv1_channels: 16
+          conv2_channels: 32
+          hidden_dim: 64
+          num_classes: 10
+        train.save_dir: models
+    outs:
+    - path: models/model.onnx
+      hash: md5
+      md5: fa9e5aa45a906216821959ae54f89bfa
+      size: 439663

@@ -24,6 +24,19 @@ stages:
     metrics:
       - output/metrics.json
 
+  export_onnx:
+    cmd: python -m mlops.model2onnx
+    deps:
+      - models/best_model.pt
+      - src/mlops/model2onnx.py
+      - src/mlops/models.py
+      - src/mlops/train.py
+    params:
+      - model
+      - train.save_dir
+    outs:
+      - models/model.onnx
+
   profile:
     cmd: python -m mlops.profiler
     deps:
