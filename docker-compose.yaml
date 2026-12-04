@@ -39,6 +39,27 @@ services:
     command: >
       bash -o pipefail -c "mkdir -p output/logs && dvc repro 2>&1 | tee -a output/logs/dvc.log"
 
+  serve:
+    build:
+      context: .
+      dockerfile: Dockerfile.serve
+    container_name: mlops-serve
+    depends_on:
+      dvc:
+        condition: service_completed_successfully
+    environment:
+      - MODEL_PATH=/app/models/model.onnx
+    ports:
+      - "8000:8000"
+    volumes:
+      - models_data:/app/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
 volumes:
   mlflow_db:
   models_data:

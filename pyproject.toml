@@ -45,10 +45,20 @@ torchvision = [
 
 [dependency-groups]
 dev = [
+    {include-group = "serve"},
+    "httpx>=0.28.0",
     "hypothesis[numpy]>=6.170.14",
     "mypy>=2.4.0",
     "pytest>=9.2.0",
     "ruff>=0.17.1",
+]
+serve = [
+    "fastapi>=0.115.0",
+    "numpy>=2.5.4",
+    "onnxruntime>=1.32.0",
+    "pillow>=11.0.0",
+    "python-multipart>=0.0.18",
+    "uvicorn>=0.32.0",
 ]
 
 [tool.ruff]
