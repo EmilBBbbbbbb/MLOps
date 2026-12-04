@@ -35,7 +35,8 @@ services:
       - GIT_COMMITTER_EMAIL=mlops@example.com
     volumes:
       - .:/app
-    command: dvc repro
+    command: >
+      bash -o pipefail -c "mkdir -p output/logs && dvc repro 2>&1 | tee -a output/logs/dvc.log"
 
 volumes:
   mlflow_db:
