@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mlops-serve
+  labels:
+    app: mlops-serve
+spec:
+  containers:
+    - name: serve
+      image: mlops-serve:local
+      imagePullPolicy: Never
+      ports:
+        - containerPort: 8000
+      env:
+        - name: MODEL_PATH
+          value: /app/models/model.onnx
+      volumeMounts:
+        - name: models-dir
+          mountPath: /app/models
+  volumes:
+    - name: models-dir
+      emptyDir: {}
