@@ -44,6 +44,9 @@
 * [x] **Работа 10: Сохранение модели в volume и FastAPI serve**  
   Добавил этап `export_onnx` в `dvc.yaml` и именованный volume `models_data` в `docker-compose.yaml` (`models_data:/app/models`) для сохранения `best_model.pt` и `model.onnx`. Реализовал лёгкий сервис инференса на FastAPI и `onnxruntime` (`src/mlops/serve.py`, `Dockerfile.serve`, группа зависимостей `serve` в `pyproject.toml`) с эндпоинтами `/health`, `/predict` и `/predict/image`, подключённый к `models_data:/app/models:ro`.
 
+* [x] **Работа 11: Базовый деплой FastAPI-сервиса в Kubernetes (kind)**  
+  Добавил конфигурацию локального кластера `kind` (`kind-config.yaml`) и базовые манифесты Kubernetes (`k8s/pod.yaml`, `k8s/service.yaml`) для запуска инференс-сервиса `mlops-serve` в кластере с публикацией через `NodePort` (`http://localhost:30080`).
+
 ## Запуск в Docker
 
 ```bash
@@ -60,3 +63,24 @@ docker compose run --rm dvc dvc exp show
 ```
 
 Чтобы посмотреть профиль обучения, откройте [ui.perfetto.dev](https://ui.perfetto.dev) и загрузите файл `output/profiler/perfetto_trace.json`.
+
+## Запуск в Kubernetes (kind)
+
+```bash
+# 1. Создать локальный кластер kind с пробросом NodePort 30080
+kind create cluster --name mlops --config kind-config.yaml
+
+# 2. Собрать образ сервиса инференса и загрузить его в kind
+docker build -f Dockerfile.serve -t mlops-serve:local .
+kind load docker-image mlops-serve:local --name mlops
+
+# 3. Применить манифесты (Pod и Service)
+kubectl apply -f k8s/
+
+# 4. Скопировать ONNX-модель в запущенный под
+kubectl cp models/model.onnx mlops-serve:/app/models/model.onnx
+
+# 5. Проверить статус и доступность (Swagger UI: http://localhost:30080/docs)
+kubectl get pods,svc
+curl http://localhost:30080/health
+```
