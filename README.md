@@ -47,6 +47,9 @@
 * [x] **Работа 11: Базовый деплой FastAPI-сервиса в Kubernetes (kind)**  
   Добавил конфигурацию локального кластера `kind` (`kind-config.yaml`) и базовые манифесты Kubernetes (`k8s/pod.yaml`, `k8s/service.yaml`) для запуска инференс-сервиса `mlops-serve` в кластере с публикацией через `NodePort` (`http://localhost:30080`).
 
+* [x] **Работа 12: Настройка ConfigMap, Secret, Deployment и PersistentVolumeClaim**  
+  Перевёл запуск `mlops-serve` с одиночного `Pod` и `emptyDir` на `Deployment` (`k8s/deployment.yaml`) с пробами `readinessProbe`/`livenessProbe` и лимитами ресурсов. Вынес несекретные настройки (`MODEL_PATH`, `APP_ENV`, `LOG_LEVEL`) в `ConfigMap` (`k8s/configmap.yaml`), добавил `Secret` (`k8s/secret.yaml`) с `API_KEY` и опциональную проверку заголовка `X-API-Key` в `src/mlops/serve.py`, а хранение ONNX-модели перенёс в `PersistentVolumeClaim` (`k8s/pvc.yaml`).
+
 ## Запуск в Docker
 
 ```bash
@@ -74,13 +77,14 @@ kind create cluster --name mlops --config kind-config.yaml
 docker build -f Dockerfile.serve -t mlops-serve:local .
 kind load docker-image mlops-serve:local --name mlops
 
-# 3. Применить манифесты (Pod и Service)
+# 3. Применить манифесты (ConfigMap, Secret, PVC, Deployment, Service)
 kubectl apply -f k8s/
 
-# 4. Скопировать ONNX-модель в запущенный под
-kubectl cp models/model.onnx mlops-serve:/app/models/model.onnx
+# 4. Скопировать ONNX-модель в PVC через под Deployment (выполняется один раз)
+POD=$(kubectl get pod -l app=mlops-serve -o jsonpath='{.items[0].metadata.name}')
+kubectl cp models/model.onnx "${POD}:/app/models/model.onnx"
 
-# 5. Проверить статус и доступность (Swagger UI: http://localhost:30080/docs)
-kubectl get pods,svc
+# 5. Проверить статус ресурсов и доступность (Swagger UI: http://localhost:30080/docs)
+kubectl get deploy,pods,svc,pvc,cm,secret
 curl http://localhost:30080/health
 ```
