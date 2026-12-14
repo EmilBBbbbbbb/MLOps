@@ -1,3 +1,4 @@
+import hmac
 import io
 import logging
 import os
@@ -8,14 +9,19 @@ from typing import Annotated, Any, cast
 
 import numpy as np
 import onnxruntime as ort
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
 logger = logging.getLogger("mlops.serve")
 
 DEFAULT_MODEL_PATH = "models/model.onnx"
+DEFAULT_APP_ENV = "local"
+DEFAULT_LOG_LEVEL = "INFO"
+
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
 class HealthResponse(BaseModel):
@@ -24,6 +30,8 @@ class HealthResponse(BaseModel):
     status: str
     model_loaded: bool
     model_path: str
+    app_env: str
+    auth_enabled: bool
 
 
 class PredictRequest(BaseModel):
@@ -49,6 +57,22 @@ class PredictResponse(BaseModel):
 def get_model_path() -> Path:
     """Return configured ONNX model path from MODEL_PATH environment variable."""
     return Path(os.environ.get("MODEL_PATH", DEFAULT_MODEL_PATH))
+
+
+def get_api_key() -> str | None:
+    """Return optional API key from API_KEY environment variable."""
+    raw = os.environ.get("API_KEY", "").strip()
+    return raw or None
+
+
+def get_app_env() -> str:
+    """Return deployment environment name from APP_ENV environment variable."""
+    return os.environ.get("APP_ENV", DEFAULT_APP_ENV)
+
+
+def get_log_level() -> str:
+    """Return logging level name from LOG_LEVEL environment variable."""
+    return os.environ.get("LOG_LEVEL", DEFAULT_LOG_LEVEL).upper()
 
 
 def _load_onnx_session(model_path: Path) -> ort.InferenceSession:
@@ -195,15 +219,38 @@ def _require_session(request: Request) -> ort.InferenceSession:
     return session
 
 
-def create_app(model_path: str | Path | None = None) -> FastAPI:
+def _verify_api_key(
+    request: Request,
+    provided_key: Annotated[str | None, Depends(api_key_header)] = None,
+) -> None:
+    """Enforce X-API-Key header check when API_KEY is configured."""
+    expected_key = cast(str | None, getattr(request.app.state, "api_key", None))
+    if expected_key is None:
+        return
+    if not provided_key or not hmac.compare_digest(provided_key, expected_key):
+        raise HTTPException(status_code=401, detail="Invalid or missing API key")
+
+
+def create_app(
+    model_path: str | Path | None = None,
+    api_key: str | None = None,
+) -> FastAPI:
     """Create and configure the FastAPI application for ONNX model serving."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        log_level = getattr(logging, get_log_level(), logging.INFO)
+        logger.setLevel(log_level)
+
         resolved_path = (
             Path(model_path) if model_path is not None else get_model_path()
         )
+        resolved_api_key = (
+            (api_key.strip() or None) if api_key is not None else get_api_key()
+        )
         app.state.model_path = resolved_path
+        app.state.api_key = resolved_api_key
+        app.state.app_env = get_app_env()
         app.state.session = None
         if resolved_path.exists():
             app.state.session = _load_onnx_session(resolved_path)
@@ -230,18 +277,28 @@ def create_app(model_path: str | Path | None = None) -> FastAPI:
             status="ok" if loaded else "unavailable",
             model_loaded=loaded,
             model_path=current_path,
+            app_env=cast(str, getattr(request.app.state, "app_env", DEFAULT_APP_ENV)),
+            auth_enabled=getattr(request.app.state, "api_key", None) is not None,
         )
         status_code = 200 if loaded else 503
         return JSONResponse(status_code=status_code, content=payload.model_dump())
 
-    @application.post("/predict", response_model=PredictResponse)
+    @application.post(
+        "/predict",
+        response_model=PredictResponse,
+        dependencies=[Depends(_verify_api_key)],
+    )
     def predict_json(payload: PredictRequest, request: Request) -> PredictResponse:
         session = _require_session(request)
         channels = _expected_channels(session)
         batch = _prepare_json_inputs(payload.inputs, expected_channels=channels)
         return _run_inference(session, batch)
 
-    @application.post("/predict/image", response_model=PredictResponse)
+    @application.post(
+        "/predict/image",
+        response_model=PredictResponse,
+        dependencies=[Depends(_verify_api_key)],
+    )
     async def predict_image(
         request: Request,
         file: Annotated[UploadFile, File()],
