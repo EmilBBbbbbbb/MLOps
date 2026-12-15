@@ -113,3 +113,32 @@ def test_predict_image_upload_and_invalid_image(exported_onnx_path: Path) -> Non
             files={"file": ("bad.png", b"not-an-image", "image/png")},
         )
         assert resp_bad.status_code == 400
+
+
+@pytest.mark.unit
+def test_predict_requires_api_key_when_configured(exported_onnx_path: Path) -> None:
+    """When API_KEY is set, /predict enforces the X-API-Key header while /health stays open."""
+    app = create_app(model_path=exported_onnx_path, api_key="test-secret")
+    sample = np.zeros((28, 28), dtype=np.float32).tolist()
+
+    with TestClient(app) as client:
+        health_resp = client.get("/health")
+        assert health_resp.status_code == 200
+        assert health_resp.json()["auth_enabled"] is True
+
+        resp_no_key = client.post("/predict", json={"inputs": sample})
+        assert resp_no_key.status_code == 401
+
+        resp_wrong_key = client.post(
+            "/predict",
+            json={"inputs": sample},
+            headers={"X-API-Key": "wrong-secret"},
+        )
+        assert resp_wrong_key.status_code == 401
+
+        resp_ok = client.post(
+            "/predict",
+            json={"inputs": sample},
+            headers={"X-API-Key": "test-secret"},
+        )
+        assert resp_ok.status_code == 200
