@@ -50,6 +50,9 @@
 * [x] **Работа 12: Настройка ConfigMap, Secret, Deployment и PersistentVolumeClaim**  
   Перевёл запуск `mlops-serve` с одиночного `Pod` и `emptyDir` на `Deployment` (`k8s/deployment.yaml`) с пробами `readinessProbe`/`livenessProbe` и лимитами ресурсов. Вынес несекретные настройки (`MODEL_PATH`, `APP_ENV`, `LOG_LEVEL`) в `ConfigMap` (`k8s/configmap.yaml`), добавил `Secret` (`k8s/secret.yaml`) с `API_KEY` и опциональную проверку заголовка `X-API-Key` в `src/mlops/serve.py`, а хранение ONNX-модели перенёс в `PersistentVolumeClaim` (`k8s/pvc.yaml`).
 
+* [x] **Работа 13: Интеграция Helm chart**  
+  Упаковал Kubernetes-манифесты сервиса инференса (`Deployment`, `Service`, `ConfigMap`, `Secret`, `PersistentVolumeClaim`) в Helm-чарт `charts/mlops-serve` (`Chart.yaml`, `values.yaml`, `templates/`) с параметризацией количества реплик и образа контейнера. Настроил установку и обновление релиза через `helm upgrade --install` в локальный кластер `kind`.
+
 ## Запуск в Docker
 
 ```bash
@@ -87,4 +90,21 @@ kubectl cp models/model.onnx "${POD}:/app/models/model.onnx"
 # 5. Проверить статус ресурсов и доступность (Swagger UI: http://localhost:30080/docs)
 kubectl get deploy,pods,svc,pvc,cm,secret
 curl http://localhost:30080/health
+```
+
+## Запуск и остановка через Helm
+
+```bash
+# Проверка и установка/обновление релиза в кластер kind
+helm lint charts/mlops-serve
+helm upgrade --install mlops-serve charts/mlops-serve
+
+# Удаление релиза (кластер остаётся работать)
+helm uninstall mlops-serve
+
+# Временная остановка кластера kind без потери данных (запуск: docker start mlops-control-plane)
+docker stop mlops-control-plane
+
+# Полное удаление кластера kind
+kind delete cluster --name mlops
 ```
