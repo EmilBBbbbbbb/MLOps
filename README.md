@@ -50,7 +50,10 @@
 * [x] **Работа 12: Настройка ConfigMap, Secret, Deployment и PersistentVolumeClaim**  
   Перевёл запуск `mlops-serve` с одиночного `Pod` и `emptyDir` на `Deployment` (`k8s/deployment.yaml`) с пробами `readinessProbe`/`livenessProbe` и лимитами ресурсов. Вынес несекретные настройки (`MODEL_PATH`, `APP_ENV`, `LOG_LEVEL`) в `ConfigMap` (`k8s/configmap.yaml`), добавил `Secret` (`k8s/secret.yaml`) с `API_KEY` и опциональную проверку заголовка `X-API-Key` в `src/mlops/serve.py`, а хранение ONNX-модели перенёс в `PersistentVolumeClaim` (`k8s/pvc.yaml`).
 
-* [x] **Работа 13: Интеграция Helm chart**  
+* [x] **Работа 13: Добавление CI**  
+  Настроил GitHub Actions workflow в `.github/workflows/ci.yml` для автоматического запуска тестов (`pytest -v`) при `push` и `pull_request` в ветки `main` и `dev`, а также вручную через `workflow_dispatch`. Конфигурация использует `uv` с кэшированием по `uv.lock`, Python 3.14 из `.python-version`, воспроизводимую установку зависимостей (`uv sync --locked --group dev`) и отмену устаревших запусков через `concurrency`.
+
+* [x] **Работа 14: Интеграция Helm chart**  
   Упаковал Kubernetes-манифесты сервиса инференса (`Deployment`, `Service`, `ConfigMap`, `Secret`, `PersistentVolumeClaim`) в Helm-чарт `charts/mlops-serve` (`Chart.yaml`, `values.yaml`, `templates/`) с параметризацией количества реплик и образа контейнера. Настроил установку и обновление релиза через `helm upgrade --install` в локальный кластер `kind`.
 
 ## Запуск в Docker
