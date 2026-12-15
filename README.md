@@ -44,6 +44,15 @@
 * [x] **Работа 10: Сохранение модели в volume и FastAPI serve**  
   Добавил этап `export_onnx` в `dvc.yaml` и именованный volume `models_data` в `docker-compose.yaml` (`models_data:/app/models`) для сохранения `best_model.pt` и `model.onnx`. Реализовал лёгкий сервис инференса на FastAPI и `onnxruntime` (`src/mlops/serve.py`, `Dockerfile.serve`, группа зависимостей `serve` в `pyproject.toml`) с эндпоинтами `/health`, `/predict` и `/predict/image`, подключённый к `models_data:/app/models:ro`.
 
+* [x] **Работа 11: Базовый деплой FastAPI-сервиса в Kubernetes (kind)**  
+  Добавил конфигурацию локального кластера `kind` (`kind-config.yaml`) и базовые манифесты Kubernetes (`k8s/pod.yaml`, `k8s/service.yaml`) для запуска инференс-сервиса `mlops-serve` в кластере с публикацией через `NodePort` (`http://localhost:30080`).
+
+* [x] **Работа 12: Настройка ConfigMap, Secret, Deployment и PersistentVolumeClaim**  
+  Перевёл запуск `mlops-serve` с одиночного `Pod` и `emptyDir` на `Deployment` (`k8s/deployment.yaml`) с пробами `readinessProbe`/`livenessProbe` и лимитами ресурсов. Вынес несекретные настройки (`MODEL_PATH`, `APP_ENV`, `LOG_LEVEL`) в `ConfigMap` (`k8s/configmap.yaml`), добавил `Secret` (`k8s/secret.yaml`) с `API_KEY` и опциональную проверку заголовка `X-API-Key` в `src/mlops/serve.py`, а хранение ONNX-модели перенёс в `PersistentVolumeClaim` (`k8s/pvc.yaml`).
+
+* [x] **Работа 13: Добавление CI**  
+  Настроил GitHub Actions workflow в `.github/workflows/ci.yml` для автоматического запуска тестов (`pytest -v`) при `push` и `pull_request` в ветки `main` и `dev`, а также вручную через `workflow_dispatch`. Конфигурация использует `uv` с кэшированием по `uv.lock`, Python 3.14 из `.python-version`, воспроизводимую установку зависимостей (`uv sync --locked --group dev`) и отмену устаревших запусков через `concurrency`.
+
 ## Запуск в Docker
 
 ```bash
@@ -60,3 +69,25 @@ docker compose run --rm dvc dvc exp show
 ```
 
 Чтобы посмотреть профиль обучения, откройте [ui.perfetto.dev](https://ui.perfetto.dev) и загрузите файл `output/profiler/perfetto_trace.json`.
+
+## Запуск в Kubernetes (kind)
+
+```bash
+# 1. Создать локальный кластер kind с пробросом NodePort 30080
+kind create cluster --name mlops --config kind-config.yaml
+
+# 2. Собрать образ сервиса инференса и загрузить его в kind
+docker build -f Dockerfile.serve -t mlops-serve:local .
+kind load docker-image mlops-serve:local --name mlops
+
+# 3. Применить манифесты (ConfigMap, Secret, PVC, Deployment, Service)
+kubectl apply -f k8s/
+
+# 4. Скопировать ONNX-модель в PVC через под Deployment (выполняется один раз)
+POD=$(kubectl get pod -l app=mlops-serve -o jsonpath='{.items[0].metadata.name}')
+kubectl cp models/model.onnx "${POD}:/app/models/model.onnx"
+
+# 5. Проверить статус ресурсов и доступность (Swagger UI: http://localhost:30080/docs)
+kubectl get deploy,pods,svc,pvc,cm,secret
+curl http://localhost:30080/health
+```
