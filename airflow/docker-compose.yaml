@@ -1,0 +1,34 @@
+services:
+  airflow:
+    image: apache/airflow:2.10.5-python3.12
+    container_name: mlops-airflow
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      ETL_INPUT_PATH: /opt/airflow/data/input.csv
+      ETL_OUTPUT_DIR: /opt/airflow/output/airflow
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ../data:/opt/airflow/data:ro
+      - ../output:/opt/airflow/output
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username admin \
+          --password admin \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email admin@example.com || true
+        exec airflow standalone
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s

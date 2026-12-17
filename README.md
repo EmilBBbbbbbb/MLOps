@@ -56,6 +56,11 @@
 * [x] **Работа 14: Интеграция Helm chart**  
   Упаковал Kubernetes-манифесты сервиса инференса (`Deployment`, `Service`, `ConfigMap`, `Secret`, `PersistentVolumeClaim`) в Helm-чарт `charts/mlops-serve` (`Chart.yaml`, `values.yaml`, `templates/`) с параметризацией количества реплик и образа контейнера. Настроил установку и обновление релиза через `helm upgrade --install` в локальный кластер `kind`.
 
+* [x] **Работа 15: Простой ETL-пайплайн в Apache Airflow**  
+  Реализовал DAG `simple_titanic_etl` на TaskFlow API (`airflow/dags/simple_etl.py`) с тремя этапами: `extract` (копирование `data/input.csv` в staging), `transform` (удаление дубликатов, заполнение пропусков медианой/`"unknown"`, расчёт сводной статистики) и `load` (сохранение `output/airflow/titanic_clean.csv` и `output/airflow/summary.json`). Настроил локальный запуск Airflow в Docker Compose (`airflow/docker-compose.yaml`) и добавил unit-тесты (`tests/test_airflow_etl.py`).
+
+  ![Airflow UI](docs/images/airflow.png)
+
 ## Запуск в Docker
 
 ```bash
@@ -110,4 +115,14 @@ docker stop mlops-control-plane
 
 # Полное удаление кластера kind
 kind delete cluster --name mlops
+```
+
+## Запуск Apache Airflow
+
+```bash
+# Запуск Airflow UI (http://localhost:8080, логин/пароль: admin/admin)
+docker compose -f airflow/docker-compose.yaml up
+
+# Остановка и удаление контейнера
+docker compose -f airflow/docker-compose.yaml down
 ```
